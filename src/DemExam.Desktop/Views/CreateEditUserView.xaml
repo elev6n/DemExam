@@ -7,7 +7,7 @@
              xmlns:vm="clr-namespace:DemExam.Desktop.ViewModels"
              mc:Ignorable="d" d:DataContext="{d:DesignInstance {x:Type vm:CreateEditUserViewModel} }">
 
-    <ScrollViewer Style="{StaticResource BaseScrollViewerStyle}">
+    <ScrollViewer Margin="5">
         <StackPanel MaxWidth="300">
             <TextBlock Text="{Binding Title}" Style="{StaticResource TitleTextBlockStyle}" />
 
@@ -18,26 +18,22 @@
                 <controls:InputControl Caption="Логин:" Text="{Binding User.Login}" Margin="5" />
                 <controls:InputControl Caption="Пароль:" Text="{Binding User.Password}" Margin="5" />
 
-                <TextBlock Text="Роль" Style="{StaticResource CaptionTextBlockStyle}" />
+                <TextBlock Text="Роль" Margin="5,10,10,5" />
                 <ComboBox ItemsSource="{Binding Roles}"
                           DisplayMemberPath="Name"
-                          SelectedItem="{Binding SelectedRole}"
-                          Style="{StaticResource BaseComboBoxStyle}" />
+                          SelectedItem="{Binding SelectedRole}" />
 
-                <TextBlock Text="Статус" Style="{StaticResource CaptionTextBlockStyle}" />
+                <TextBlock Text="Статус" Margin="5,10,10,5" />
                 <ComboBox ItemsSource="{Binding Statuses}"
                           DisplayMemberPath="Name"
-                          SelectedItem="{Binding SelectedStatus}"
-                          Style="{StaticResource BaseComboBoxStyle}" />
+                          SelectedItem="{Binding SelectedStatus}" />
             </StackPanel>
 
             <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource ErrorTextBlockStyle}" />
 
             <StackPanel Style="{StaticResource HorizontalButtonPanelStyle}">
-                <Button Content="Сохранить" Margin="5" Command="{Binding SaveCommand}"
-                        Style="{StaticResource PrimaryButtonStyle}" />
-                <Button Content="Закрыть" Margin="5" Command="{Binding CancelCommand}"
-                        Style="{StaticResource SecondaryButtonStyle}" />
+                <Button Content="Сохранить" Margin="5" Command="{Binding SaveCommand}" />
+                <Button Content="Закрыть" Margin="5" Command="{Binding CancelCommand}" />
             </StackPanel>
         </StackPanel>
     </ScrollViewer>

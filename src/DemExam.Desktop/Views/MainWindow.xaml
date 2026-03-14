@@ -5,8 +5,10 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:DemExam.Desktop.ViewModels"
         xmlns:views="clr-namespace:DemExam.Desktop.Views"
-        mc:Ignorable="d"
-        Title="MainWindow" MinHeight="768" MinWidth="1366">
+        xmlns:services="clr-namespace:DemExam.Desktop.Services"
+        mc:Ignorable="d" d:DataContext="{d:DesignInstance {x:Type services:INavigationService}}"
+        WindowStartupLocation="CenterScreen"
+        Title="MainWindow" Height="500" Width="950">
 
     <Window.Resources>
         <DataTemplate DataType="{x:Type vm:AuthorizationViewModel}">
@@ -22,9 +24,7 @@
         </DataTemplate>
     </Window.Resources>
 
-    <StackPanel>
-        <TextBlock Text="MainWindow" FontSize="24" FontWeight="Bold" />
-
+    <StackPanel Margin="10">
         <ContentControl Content="{Binding CurrentViewModel}" />
     </StackPanel>
 </Window>

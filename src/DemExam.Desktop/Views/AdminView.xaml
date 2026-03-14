@@ -17,11 +17,10 @@
                    Text="Пользователи"
                    Style="{StaticResource HeaderTextBlockStyle}" />
 
-        <ScrollViewer Grid.Row="1">
+        <ScrollViewer Margin="5" Grid.Row="1">
             <DataGrid x:Name="UsersDataGrid"
                       ItemsSource="{Binding AllUsers}"
-                      SelectedItem="{Binding SelectedUser}"
-                      Style="{StaticResource BaseDataGridStyle}">
+                      SelectedItem="{Binding SelectedUser}">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="ID" Binding="{Binding Id}" />
                     <DataGridTextColumn Header="Фамилия" Binding="{Binding LastName}" />
@@ -34,26 +33,22 @@
                                 <StackPanel Orientation="Horizontal">
                                     <Button Content="Редактировать"
                                             Command="{Binding DataContext.EditUserCommand, ElementName=UsersDataGrid}"
-                                            CommandParameter="{Binding .}"
-                                            Style="{StaticResource SecondaryButtonStyle}" />
+                                            CommandParameter="{Binding .}" />
 
                                     <Button Content="Удалить"
                                             Command="{Binding DataContext.DeleteUserCommand, ElementName=UsersDataGrid}"
-                                            CommandParameter="{Binding .}"
-                                            Style="{StaticResource SecondaryButtonStyle}" />
+                                            CommandParameter="{Binding .}" />
                                 </StackPanel>
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
                 </DataGrid.Columns>
             </DataGrid>
-
         </ScrollViewer>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center">
             <Button Content="Добавить"
-                    Command="{Binding AddUserCommand}"
-                    Style="{StaticResource PrimaryButtonStyle}" />
+                    Command="{Binding AddUserCommand}" />
         </StackPanel>
     </Grid>
 </UserControl>
