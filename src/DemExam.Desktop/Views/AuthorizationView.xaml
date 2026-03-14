@@ -7,7 +7,7 @@
              MaxWidth="250"
              mc:Ignorable="d" d:DataContext="{d:DesignInstance {x:Type vm:AuthorizationViewModel} }">
 
-    <Grid Margin="10" VerticalAlignment="Center">
+    <Grid Style="{StaticResource ContentGridStyle}" VerticalAlignment="Center">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -20,19 +20,34 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <TextBlock Grid.ColumnSpan="2" Text="Авторизация" FontSize="24" FontWeight="Bold" Margin="5" />
-
-        <Label Grid.Row="1" Grid.Column="0" Content="Логин:" Margin="5" />
-        <TextBox Text="{Binding Login}" Grid.Row="1" Grid.Column="1" Margin="5" />
-
-        <Label Grid.Row="2" Grid.Column="0" Content="Пароль:" Margin="5" />
-        <PasswordBox x:Name="PasswordBox" Grid.Row="2" Grid.Column="1" Margin="5" />
-
-        <Button Grid.Row="3" Grid.ColumnSpan="2" Grid.Column="0" Content="Войти" Margin="5"
-                Padding="10,5" Command="{Binding LoginCommand }"
-                CommandParameter="{Binding ElementName=PasswordBox}" />
-
-        <TextBlock Text="{Binding ErrorMessage}" Grid.Row="4" Grid.ColumnSpan="2" Grid.Column="0" Foreground="Red"
+        <TextBlock Grid.ColumnSpan="2"
+                   Text="Авторизация"
+                   FontSize="24"
+                   FontWeight="Bold"
                    Margin="5" />
+
+        <Label Grid.Row="1" Grid.Column="0"
+               Content="Логин:"
+               Margin="5" />
+        <TextBox Text="{Binding Login}"
+                 Grid.Row="1" Grid.Column="1"
+                 Style="{StaticResource BaseTextBoxStyle}" />
+
+        <Label Grid.Row="2" Grid.Column="0"
+               Content="Пароль:"
+               Margin="5" />
+        <PasswordBox x:Name="PasswordBox"
+                     Grid.Row="2" Grid.Column="1"
+                     Style="{StaticResource BasePasswordBoxStyle}" />
+
+        <Button Grid.Row="3" Grid.ColumnSpan="2" Grid.Column="0"
+                Content="Войти"
+                Command="{Binding LoginCommand }"
+                CommandParameter="{Binding ElementName=PasswordBox}"
+                Style="{StaticResource PrimaryButtonStyle}" />
+
+        <TextBlock Text="{Binding ErrorMessage}"
+                   Grid.Row="4" Grid.ColumnSpan="2" Grid.Column="0"
+                   Style="{StaticResource ErrorTextBlockStyle}" />
     </Grid>
 </UserControl>

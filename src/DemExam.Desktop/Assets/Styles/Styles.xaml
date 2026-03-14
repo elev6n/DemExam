@@ -1,0 +1,15 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="BorderStyles.xaml"></ResourceDictionary>
+        <ResourceDictionary Source="ButtonStyles.xaml"></ResourceDictionary>
+        <ResourceDictionary Source="ComboBoxStyles.xaml"></ResourceDictionary>
+        <ResourceDictionary Source="DataGridStyles.xaml"></ResourceDictionary>
+        <ResourceDictionary Source="GridStyles.xaml"></ResourceDictionary>
+        <ResourceDictionary Source="InputStyles.xaml"></ResourceDictionary>
+        <ResourceDictionary Source="ScrollViewerStyles.xaml"></ResourceDictionary>
+        <ResourceDictionary Source="StackPanelStyles.xaml"></ResourceDictionary>
+        <ResourceDictionary Source="TextStyles.xaml"></ResourceDictionary>
+    </ResourceDictionary.MergedDictionaries>
+</ResourceDictionary>

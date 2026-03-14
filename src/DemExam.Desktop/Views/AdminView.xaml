@@ -15,16 +15,13 @@
 
         <TextBlock Grid.Row="0"
                    Text="Пользователи"
-                   FontSize="18"
-                   FontWeight="Bold"
-                   Margin="5" />
+                   Style="{StaticResource HeaderTextBlockStyle}" />
 
         <ScrollViewer Grid.Row="1">
             <DataGrid x:Name="UsersDataGrid"
                       ItemsSource="{Binding AllUsers}"
                       SelectedItem="{Binding SelectedUser}"
-                      IsReadOnly="True"
-                      AutoGenerateColumns="False">
+                      Style="{StaticResource BaseDataGridStyle}">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="ID" Binding="{Binding Id}" />
                     <DataGridTextColumn Header="Фамилия" Binding="{Binding LastName}" />
@@ -37,11 +34,13 @@
                                 <StackPanel Orientation="Horizontal">
                                     <Button Content="Редактировать"
                                             Command="{Binding DataContext.EditUserCommand, ElementName=UsersDataGrid}"
-                                            CommandParameter="{Binding .}" />
+                                            CommandParameter="{Binding .}"
+                                            Style="{StaticResource SecondaryButtonStyle}" />
 
                                     <Button Content="Удалить"
                                             Command="{Binding DataContext.DeleteUserCommand, ElementName=UsersDataGrid}"
-                                            CommandParameter="{Binding .}" />
+                                            CommandParameter="{Binding .}"
+                                            Style="{StaticResource SecondaryButtonStyle}" />
                                 </StackPanel>
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
@@ -52,7 +51,9 @@
         </ScrollViewer>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center">
-            <Button Content="Добавить" Command="{Binding AddUserCommand}" Margin="5" />
+            <Button Content="Добавить"
+                    Command="{Binding AddUserCommand}"
+                    Style="{StaticResource PrimaryButtonStyle}" />
         </StackPanel>
     </Grid>
 </UserControl>
