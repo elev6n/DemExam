@@ -25,6 +25,12 @@
     </Window.Resources>
 
     <StackPanel Margin="10">
+        <Button Content="Выйти"
+                x:Name="ExitButton"
+                HorizontalAlignment="Right"
+                Margin="0,0,0,10"
+                Click="ExitButton_OnClick" />
+
         <ContentControl Content="{Binding CurrentViewModel}" />
     </StackPanel>
 </Window>
