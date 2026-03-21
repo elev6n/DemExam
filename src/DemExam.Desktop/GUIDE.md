@@ -998,7 +998,6 @@ public partial class CreateEditUserViewModel(AppDbContext context, INavigationSe
         mc:Ignorable="d" d:DataContext="{d:DesignInstance {x:Type services:INavigationService}}"
         WindowStartupLocation="CenterScreen"
         Title="MainWindow" Height="500" Width="950">
-        <!-- xmlns:*="clr-namespace:*" - подключение пространства имен (using в C# коде) -->
 
     <Window.Resources>
         <DataTemplate DataType="{x:Type vm:AuthorizationViewModel}">
@@ -1015,6 +1014,12 @@ public partial class CreateEditUserViewModel(AppDbContext context, INavigationSe
     </Window.Resources>
 
     <StackPanel Margin="10">
+        <Button Content="Выйти"
+                x:Name="ExitButton"
+                HorizontalAlignment="Right"
+                Margin="0,0,0,10"
+                Click="ExitButton_OnClick" />
+
         <ContentControl Content="{Binding CurrentViewModel}" />
     </StackPanel>
 </Window>

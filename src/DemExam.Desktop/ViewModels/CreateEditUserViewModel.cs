@@ -22,6 +22,7 @@ public partial class CreateEditUserViewModel(AppDbContext context, INavigationSe
     [ObservableProperty] private UserStatus? _selectedStatus;
 
     [ObservableProperty] private ObservableCollection<UserStatus> _statuses = [];
+
     [ObservableProperty] private User _user = null!;
 
     public async Task OnNavigatedToAsync(object? parameter)
@@ -106,12 +107,10 @@ public partial class CreateEditUserViewModel(AppDbContext context, INavigationSe
         catch (Exception ex)
         {
             ErrorMessage = ex.Message;
-            MessageBox.Show(ex.Message);
+            return;
         }
-        finally
-        {
-            await NavigationService.NavigateToAsync<AdminViewModel>();
-        }
+
+        await NavigationService.NavigateToAsync<AdminViewModel>();
     }
 
     [RelayCommand]
