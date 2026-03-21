@@ -5,6 +5,23 @@
 ## Содержание
 
 - [Структура проекта](#структура-проекта)
+- [Рекомендации к решению](#рекомендации-к-решению)
+    - [Шаблонные классы](#шаблонные-классы)
+        - [InputControl](#inputcontrol)
+        - [NotFoundException](#notfoundexception)
+        - [NavigationService](#navigationservice)
+        - [CaptchaService](#captchaservice)
+        - [IParameterReceiver](#iparameterreceiver)
+        - [ViewModelBase](#viewmodelbase)
+        - [Styles](#styles)
+    - [Классы зависимые от задания](#классы-зависимые-от-задания)
+        - [Models и AppDbContext](#models-и-appdbcontext)
+        - [ViewModels и View](#viewmodels-и-view)
+    - [Классы частично зависимые от задания](#классы-частично-зависимые-от-задания)
+        - [Session](#session)
+        - [MainWindow](#mainwindow)
+        - [CaptchaWindow](#captchawindow)
+        - [App](#app)
 - [Работа с базой данных](#работа-с-базой-данных)
     - [Предварительные требования](#предварительные-требования)
     - [Как использовать EF Core?](#как-использовать-ef-core)
@@ -19,6 +36,10 @@
     - [Как регистрировать сервисы?](#как-регистрировать-сервисы)
     - [Как доставать сервисы из DI?](#как-доставать-сервисы-из-di)
 - [MVVM](#mvvm)
+    - [Model](#model)
+    - [ViewModel](#viewmodel)
+    - [View](#view)
+    - [Регистрация классов](#регистрация-классов)
 
 # Структура проекта
 
@@ -54,6 +75,189 @@ DemExam.Desktop/
 ├── appsettings.json            # Конфигурация приложения
 └── AssemblyInfo.cs
 ```
+
+# Рекомендации к решению
+
+На демонстрационном экзамене будет всего два дня. В первый день вы можете проверить работу оборудования, добавить
+библиотеки, создать структуру проекта и базовые, шаблонные классы. Это отличная возможность для написания общей логики
+которая сильно упростит дальнейшую разработку по заданию.
+
+Для начала нужно разделить весь код на тот что относится к шаблонному и на тот что зависит от задания:
+
+| Шаблонные классы     | Зависимые от задания | Частично зависимые |
+|----------------------|----------------------|--------------------|
+| `InputControl`       | `AppDbContext`       | `Session`          |
+| `NotFoundException`  | Классы моделей       | `MainWindow`       |
+| `NavigationService`  | Классы ViewModels    | `CaptchaWindow`    |
+| `CaptchaService`     | Классы View          | `App`              |
+| `IParameterReceiver` | -                    | -                  |
+| `ViewModelBase`      | -                    | -                  |
+| `Styles`             | -                    | -                  |
+
+## Шаблонные классы
+
+Классы, которые точно не изменяться от задания. Упрощают разработку конкретного функционала. Их можно просто выучить.
+
+### InputControl
+
+`InputControl` - [это компонент для ввода текста](Controls/InputControl.xaml),
+включающий в себя заголовок (`Caption` - для чего нужно поле) и само текстовое поле (`Text` - поле для ввода).
+Его использование может сэкономить кучу времени при создании формы
+`CreateEdit...`.
+
+### NotFoundException
+
+`NotFoundException` - [кастомное исключение](Exceptions/NotFoundException.cs). Нужно для вброса и безопасного отлова
+исключений. Необязательный класс.
+Можно использовать любое другое решение для обработки ошибок _Not Found_ или вообще не разделять ошибки и обрабатывать
+их едино, но, учитывая то, что файл содержит всего 3 строки, из которых вы пишете ручками только одну, а использование
+упирается в конструкцию `try-catch`, такое решение must-have.
+
+### NavigationService
+
+`NavigationService` - [сервис навигации](Services/NavigationService.cs). Один из важнейших компонентов в проекте.
+Реализует интерфейс `INavigationService`. Использование интерфейса необязательно, но рекомендуется, тогда везде где
+используется вместо передачи интерфейса, используйте класс
+
+Пример использования
+
+```csharp
+public abstract partial class ViewModelBase(AppDbContext context, NavigationService navigationService)
+    : ObservableObject, IViewModel
+{
+    protected readonly AppDbContext Context = context;
+    protected readonly NavigationService NavigationService = navigationService;
+    
+    ...
+}        
+
+```
+
+Тогда, при регистрации сервиса в DI, используйте только класс
+
+```csharp
+private void ConfigureServices(IServiceCollection services)
+{
+    ...
+        
+    // Services
+    services.AddSingleton<NavigationService>();
+    
+    ...
+}
+```
+
+### CaptchaService
+
+`CaptchaService` - [сервис для капчи](Services/CaptchaService.cs). Необязательный сервис, который абстрагирует логику
+показа капчи. Кода немного, использование еще проще. Будет легче отлаживать, если при авторизации допустили какие-то
+ошибки.
+
+### IParameterReceiver
+
+`IParameterReceiver` - [интерфейс, помечающий ViewModel как получателя параметра](ViewModels/IParameterReceiver.cs).
+Класс, который будет отмечен таким интерфейсом, должен будет реализовать метод `OnNavigatedToAsync`. Этот метод
+вызывается при переходе на конкретную `ViewModel`. Реализация метода должна содержать логику работы с параметром.
+
+Пример
+
+```csharp
+public partial class CreateEditUserViewModel(AppDbContext context, INavigationService navigationService)
+    : ViewModelBase(context, navigationService), IParameterReceiver
+{
+    ...
+        
+    public async Task OnNavigatedToAsync(object? parameter)
+    {
+        await LoadRolesAndStatusesAsync();
+
+        if (parameter is int userId)
+        {
+            await LoadUser(userId);
+            IsEditMode = true;
+            Title = "Изменить пользователя";
+
+            SelectedRole = Roles.First(r => r.Id == User.UserRole);
+            SelectedStatus = Statuses.First(s => s.Id == User.UserStatus);
+        }
+        else
+        {
+            User = new User();
+            IsEditMode = false;
+            Title = "Добавить нового пользователя";
+
+            SelectedRole = Roles.First();
+            SelectedStatus = Statuses.First();
+        }
+    }
+    
+    ...
+}
+
+```
+
+### ViewModelBase
+
+`ViewModelBase` - [базовый класс всех ViewModels](ViewModels/ViewModelBase.cs). Этот класс нужен для уменьшения кода.  
+Он определяет общие поля и методы для всех `ViewModels`.
+Реализует интерфейс `IViewModel`. Использование интерфейса также необязательно, но рекомендуется.
+
+### Styles
+
+`Styles` - [общие, переиспользуемые стили для всего проект](Assets/Styles/Styles.xaml). Здесь я постарался описать
+как можно более оптимальные стили. Можете описывать свои или вообще не использовать этот класс.
+
+## Классы зависимые от задания
+
+Классы, которые точно не получится описать до получения задания. Как правило, определяются по структуре базы данных.
+
+### Models и AppDbContext
+
+Это генерируемые классы. Генерируются они на основе базы данных. Писать их вручную, изменять, удалять не имеет никакого
+смысла и может только навредить. О том как сгенерировать эти классы - [здесь](#работа-с-базой-данных). После того как
+сгенерируете их, рекомендую иногда читать классы `Models` для понимания какие поля есть в ваших таблицах и какой тип
+данных они имеют.
+
+### ViewModels и View
+
+Это единственные классы которые вам придется создавать с нуля на _боевом_ этапе демонстрационного экзамена. В них
+необходимо описать сами компоненты и их логику, которые будут запрошены в задании. Как правило, это компонент таблицы с
+`DataGrid` и кнопками `Create/Edit`, и компонент формы `Create/Edit`.
+Создать эти компоненты заранее не получится, так как они зависят от моделей, то есть от структуры данных.
+Компонент авторизации всегда будет один и тот же,
+но он требует моделей `User`, `UserRole` и `UserStatus`, что тоже делает компонент зависимым от структуры данных.
+
+Здесь и используется все то, что было создано в шаблонном коде.
+
+## Классы частично зависимые от задания
+
+Классы, которые могут писаться в _подготовительном_ дне и дописываться в _боевом_.
+
+### Session
+
+`Session` - [класс хранения сессии](Store/Session.cs). В моем решении он хранит текущего пользователя и количество
+неудачных попыток входа. Поле `CurrentUser` создать не получится, потому что оно имеет тип данных модели `User`.
+Поле `FailedAttempts` описать можно, так как оно `int`. В _подготовительном_ дне можно создать этот класс и поле
+`FailedAttempts`, просто чтобы в _боевом_ не забыть его и не тратить на него много времени, а `CurrentUser` потом
+дописать, когда модели будут сгенерированы.
+
+### MainWindow
+
+`MainWindow` - [класс главного окна приложения](Views/MainWindow.xaml). Оно создается автоматически. Сюда в
+_подготовительном_ дне можно добавить параметр и поле `INavigationService`, а обработчик события `Loaded` дописать после
+того как класс `AuthorizationViewModel` будет создан.
+
+### CaptchaWindow
+
+`CaptchaWindow` - [класс окна капчи](Views/CaptchaWindow.xaml). На самом деле его можно отнести к коду, что можно 
+написать в _подготовительном_ дне, но шаблонным этот класс назвать нельзя. Он зависит от пазлов для капчи, что появятся 
+вместе с заданием.
+
+### App
+
+`App` - [класс всего приложения](App.xaml). В нем собирается все приложение и в нем мы реализуем паттерн 
+`DependencyInjection`. В _подготовительном_ дне в нем можно описать шаблонный код сборки, а в _боевом_ регистрировать
+компоненты по мере их появления.
 
 # Работа с базой данных
 
@@ -290,7 +494,7 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<UserStatus> UserStatuses { get; set; }
 
-     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) // Метод соединения с БД (хранить строку подключения в коде крайне небезопасно, но для дем экзамена проблем не вызовет)
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) // Метод соединения с БД (хранить строку подключения в коде крайне небезопасно, но для дем экзамена проблем не вызовет)
          => optionsBuilder.UseNpgsql("Host=localhost;Port=5432;Database=имя_вашей_бд;Username=логин;Password=пароль");
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) // Метод создания базы данных из кода
@@ -544,7 +748,8 @@ public partial class LoginWindow : Window
 
 **Model-View-ViewModel (MVVM)** - это современный подход к созданию клиентских приложений. Основная цель подхода -
 разделить логику работы с данными и отображение данных. Эта архитектура считается эталонной и реализуется повсеместно.
-В **.NET** есть библиотека предоставляющая удобные абстракции для генерации кода **MVVM**.
+В **.NET** есть библиотека предоставляющая удобные абстракции для генерации кода **MVVM**. Называется она
+`CommunityToolkit.Mvvm`.
 
 _Для решения демонстрационного экзамена использовать эту архитектуру и библиотеку абсолютно необязательно и может даже
 навредить
@@ -553,21 +758,267 @@ _Для решения демонстрационного экзамена ис�
 
 ## Model
 
-**Model** - это модель данных которая является объектом для отображения. Это и есть наши [модели](Models/MODELS.md)
-которые мы сгенерировали из базы данных. В других решениях обычно используется **Data-Transfer Object (DTO)**, но в этом
-проекте это будет лишним.
+**Model** - это модель данных которая является объектом для отображения. Это и есть наши модели
+которые мы сгенерировали из базы данных. Нужны модели для описания **типа данных** который будет
+использоваться нашей логикой и представлением.
 
-## View
+```csharp
+namespace DemExam.Desktop.Models;
+
+public class User
+{
+    public int Id { get; set; }
+
+    public int UserRole { get; set; }
+
+    public int UserStatus { get; set; }
+
+    public string LastName { get; set; } = null!;
+
+    public string FirstName { get; set; } = null!;
+
+    public string? Patronymic { get; set; }
+
+    public string Login { get; set; } = null!;
+
+    public string Password { get; set; } = null!;
+
+    public virtual UserRole UserRoleNavigation { get; set; } = null!;
+
+    public virtual UserStatus UserStatusNavigation { get; set; } = null!;
+}
+
+```
+
+_Напомню, что эти модели мы пишем не сами, а генерируем их из уже существующих таблиц из базы данных_
 
 ## ViewModel
 
-asd
+**ViewModel** - мост между **моделью** и **представлением**. Хранит в себе поля и методы используемые в представлении.
+Отвечает за подготовку данных к представлению.
 
-asd
+```csharp
+using ...
 
-asd
+namespace DemExam.Desktop.ViewModels;
 
-asd
+// Для генерации кода и использования атрибутов класс ViewModel обязательно нужно отметить как partial
+public partial class CreateEditUserViewModel(AppDbContext context, INavigationService navigationService)
+    : ViewModelBase(context, navigationService), IParameterReceiver
+{
+    // Атрибут [ObservableProperty] помечает поле как используемое во View.
+    // Генерерует из него свойство для использования в Binding.
+    [ObservableProperty] private bool _isEditMode;
 
-asd
+    [ObservableProperty] private ObservableCollection<UserRole> _roles = [];
 
+    [ObservableProperty] private UserRole? _selectedRole;
+
+    [ObservableProperty] private UserStatus? _selectedStatus;
+
+    [ObservableProperty] private ObservableCollection<UserStatus> _statuses = [];
+    
+    [ObservableProperty] private User _user = null!;
+
+    public async Task OnNavigatedToAsync(object? parameter)
+    {
+        await LoadRolesAndStatusesAsync();
+
+        if (parameter is int userId)
+        {
+            await LoadUser(userId);
+            IsEditMode = true;
+            Title = "Изменить пользователя";
+
+            SelectedRole = Roles.First(r => r.Id == User.UserRole);
+            SelectedStatus = Statuses.First(s => s.Id == User.UserStatus);
+        }
+        else
+        {
+            User = new User();
+            IsEditMode = false;
+            Title = "Добавить нового пользователя";
+
+            SelectedRole = Roles.First();
+            SelectedStatus = Statuses.First();
+        }
+    }
+
+    // Метод частично генерируемый атрибутом [ObservableProperty].
+    // Указывает что должно произойти после изменения поля SelectedRole.
+    partial void OnSelectedRoleChanged(UserRole? value)
+    {
+        if (value != null)
+            User.UserRole = value.Id;
+    }
+
+    partial void OnSelectedStatusChanged(UserStatus? value)
+    {
+        if (value != null)
+            User.UserStatus = value.Id;
+    }
+
+    private async Task LoadRolesAndStatusesAsync()
+    {
+        var roles = await Context.UserRoles.ToListAsync();
+        var statuses = await Context.UserStatuses.ToListAsync();
+
+        Roles = new ObservableCollection<UserRole>(roles);
+        Statuses = new ObservableCollection<UserStatus>(statuses);
+    }
+
+    private async Task LoadUser(int userId)
+    {
+        try
+        {
+            User = await Context.Users.FindAsync(userId) ??
+                   throw new NotFoundException($"Пользователь с ID: {userId} не найден");
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = ex.Message;
+        }
+    }
+
+    // Атрибут [RelayCommand] помечает метод как команду которая используется во View.
+    // Генерирует свойство с суфиксом Command, которое позволяет использовать метод в Binding.
+    [RelayCommand]
+    private async Task Save()
+    {
+        if (string.IsNullOrWhiteSpace(User.FirstName) ||
+            string.IsNullOrWhiteSpace(User.LastName) ||
+            string.IsNullOrWhiteSpace(User.Login) ||
+            string.IsNullOrWhiteSpace(User.Password))
+        {
+            ErrorMessage = "Заполните все поля!";
+            return;
+        }
+
+        try
+        {
+            if (IsEditMode)
+                Context.Users.Update(User);
+            else
+                await Context.Users.AddAsync(User);
+
+            await Context.SaveChangesAsync();
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = ex.Message;
+            MessageBox.Show(ex.Message);
+        }
+        finally
+        {
+            await NavigationService.NavigateToAsync<AdminViewModel>();
+        }
+    }
+
+    [RelayCommand]
+    private void Cancel()
+    {
+        User = new User();
+        Roles.Clear();
+        Statuses.Clear();
+        NavigationService.NavigateToAsync<AdminViewModel>();
+    }
+}
+
+```
+
+## View
+
+**View** _(представление)_ - это разметка, которая отображает наши данные. Хранит в себе только элементы графического
+интерфейса. Отвечает за то как будут выглядеть наши данные. Для View лучше использовать `UserControl`, а не `Page` или
+`Window`.
+
+```xaml
+<UserControl x:Class="DemExam.Desktop.Views.CreateEditUserView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:controls="clr-namespace:DemExam.Desktop.Controls"
+             xmlns:vm="clr-namespace:DemExam.Desktop.ViewModels"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance {x:Type vm:CreateEditUserViewModel} }">
+             <!-- В DataContext необходимо установить ViewModel для этого View, чтобы использовать подсказки в Binding -->
+
+    <ScrollViewer Margin="5">
+        <StackPanel MaxWidth="300">
+            <TextBlock Text="{Binding Title}" Style="{StaticResource TitleTextBlockStyle}" />
+
+            <StackPanel Style="{StaticResource FormStackPanelStyle}">
+                <!-- Связываем наши поля для отображения во ViewModel с помощью Binding -->
+                <controls:InputControl Caption="Фамилия:" Text="{Binding User.LastName}" Margin="5" />
+                <controls:InputControl Caption="Имя:" Text="{Binding User.FirstName}" Margin="5" />
+                <controls:InputControl Caption="Отчество:" Text="{Binding User.Patronymic}" Margin="5" />
+                <controls:InputControl Caption="Логин:" Text="{Binding User.Login}" Margin="5" />
+                <controls:InputControl Caption="Пароль:" Text="{Binding User.Password}" Margin="5" />
+
+                <TextBlock Text="Роль" Margin="5,10,10,5" />
+                <ComboBox ItemsSource="{Binding Roles}"
+                          DisplayMemberPath="Name"
+                          SelectedItem="{Binding SelectedRole}" />
+
+                <TextBlock Text="Статус" Margin="5,10,10,5" />
+                <ComboBox ItemsSource="{Binding Statuses}"
+                          DisplayMemberPath="Name"
+                          SelectedItem="{Binding SelectedStatus}" />
+            </StackPanel>
+
+            <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource ErrorTextBlockStyle}" />
+
+            <StackPanel Style="{StaticResource HorizontalButtonPanelStyle}">
+                <!-- Связываем наши команды для выполнения с помощью Binding -->
+                <Button Content="Сохранить" Margin="5" Command="{Binding SaveCommand}" />
+                <Button Content="Закрыть" Margin="5" Command="{Binding CancelCommand}" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
+
+```
+
+## Регистрация классов
+
+В базовой архитектуре WPF для описания логики используется **code-behind**. Там регистрация ViewModel и View не
+требуется, так как файл `*.xaml` и `*.xaml.cs` являются описанием одного и того же компонента (они являются одним и
+тем же классом). Здесь же, с точки зрения языка, и ViewModel, и View являются разными классами. Поэтому необходимо
+вручную связывать нашу логику и представление с помощью поля `DataTemplate`.
+
+```xaml
+<Window x:Class="DemExam.Desktop.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:DemExam.Desktop.ViewModels"
+        xmlns:views="clr-namespace:DemExam.Desktop.Views"
+        xmlns:services="clr-namespace:DemExam.Desktop.Services"
+        mc:Ignorable="d" d:DataContext="{d:DesignInstance {x:Type services:INavigationService}}"
+        WindowStartupLocation="CenterScreen"
+        Title="MainWindow" Height="500" Width="950">
+        <!-- xmlns:*="clr-namespace:*" - подключение пространства имен (using в C# коде) -->
+
+    <Window.Resources>
+        <DataTemplate DataType="{x:Type vm:AuthorizationViewModel}">
+            <views:AuthorizationView />
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type vm:AdminViewModel}">
+            <views:AdminView />
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type vm:CreateEditUserViewModel}">
+            <views:CreateEditUserView />
+        </DataTemplate>
+    </Window.Resources>
+
+    <StackPanel Margin="10">
+        <ContentControl Content="{Binding CurrentViewModel}" />
+    </StackPanel>
+</Window>
+
+```
+
+_Отмечу, что нам не нужно регистрировать модели чтобы их использовать._
