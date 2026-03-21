@@ -1,5 +1,7 @@
-﻿using System.Windows;
+﻿using System.ComponentModel;
+using System.Windows;
 using DemExam.Desktop.Services;
+using DemExam.Desktop.Store;
 using DemExam.Desktop.ViewModels;
 
 namespace DemExam.Desktop.Views;
@@ -17,7 +19,27 @@ public partial class MainWindow : Window
         _navigationService = navigationService;
         DataContext = navigationService;
 
+        if (_navigationService is INotifyPropertyChanged navigator)
+            navigator.PropertyChanged += OnNavigationPropertyChanged;
+
         Loaded += OnWindowLoaded;
+
+        UpdateExitButtonVisibility();
+    }
+
+    private void OnNavigationPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(INavigationService.CurrentViewModel))
+        {
+            UpdateExitButtonVisibility();
+        }
+    }
+
+    private void UpdateExitButtonVisibility()
+    {
+        ExitButton.Visibility = _navigationService.CurrentViewModel is AuthorizationViewModel
+            ? Visibility.Collapsed
+            : Visibility.Visible;
     }
 
     private async void OnWindowLoaded(object sender, RoutedEventArgs e)
