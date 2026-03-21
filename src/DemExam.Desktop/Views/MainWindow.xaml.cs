@@ -24,4 +24,11 @@ public partial class MainWindow : Window
     {
         await _navigationService.NavigateToAsync<AuthorizationViewModel>();
     }
+
+    private async void ExitButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        Session.CurrentUser = null;
+        Session.FailedAttempts = 0;
+        await _navigationService.NavigateToAsync<AuthorizationViewModel>();
+    }
 }
