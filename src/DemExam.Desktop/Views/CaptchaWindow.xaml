@@ -6,62 +6,32 @@
         mc:Ignorable="d"
         Title="CaptchaWindow" Height="400" Width="400"
         ResizeMode="NoResize" WindowStartupLocation="CenterScreen">
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="10*" />
-        </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-
-        <TextBlock Text="Соберите пазл для продолжения"
-                   Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
-                   Style="{StaticResource HeaderTextBlockStyle}" />
-
-        <Border Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2"
-                Background="LightGray"
-                Height="162" Width="162"
-                Margin="10">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="80" />
-                    <RowDefinition Height="80" />
-                </Grid.RowDefinitions>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="80" />
-                    <ColumnDefinition Width="80" />
-                </Grid.ColumnDefinitions>
-
-                <Border Grid.Row="0" Grid.Column="0" />
-                <Border Grid.Row="0" Grid.Column="1" />
-                <Border Grid.Row="1" Grid.Column="0" />
-                <Border Grid.Row="1" Grid.Column="1" />
-
-                <Canvas Name="PuzzleCanvas" Grid.Row="0" Grid.RowSpan="2" Grid.ColumnSpan="2" Grid.Column="0" />
-            </Grid>
-        </Border>
-
-        <Button x:Name="ButtonCheck"
-                Content="Проверить"
-                Grid.Column="1" Grid.Row="3"
-                Click="ButtonCheck_OnClick" />
-        <Button x:Name="ButtonRefresh"
-                Content="Обновить"
-                Grid.Column="2" Grid.Row="3"
-                Click="ButtonRefresh_OnClick" />
-
+    
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+        <TextBlock Text="Поверните изображения правильно"
+                   Style="{StaticResource HeaderTextBlockStyle}"></TextBlock>
+                   
+        <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="80"></RowDefinition>
+                <RowDefinition Height="80"></RowDefinition>
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="80"></ColumnDefinition>
+                <ColumnDefinition Width="80"></ColumnDefinition>
+            </Grid.ColumnDefinitions>
+            
+            <Image x:Name="Img0" MouseDown="OnClick" Grid.Row="0" Grid.Column="0"></Image>
+            <Image x:Name="Img1" MouseDown="OnClick" Grid.Row="0" Grid.Column="1"></Image>
+            <Image x:Name="Img2" MouseDown="OnClick" Grid.Row="1" Grid.Column="0"></Image>
+            <Image x:Name="Img3" MouseDown="OnClick" Grid.Row="1" Grid.Column="1"></Image>
+        </Grid>
+        
+        <Button Content="Проверить" Click="OnCheck" Margin="0,10,0,0"></Button>
+        <Button Content="Обновить" Click="OnRefresh" Margin="0,5,0,0"></Button>
+        
         <TextBlock x:Name="ResultText"
-                   Grid.Column="1" Grid.ColumnSpan="2" Grid.Row="4"
-                   FontWeight="Bold"
-                   HorizontalAlignment="Center"
-                   Margin="10" />
-    </Grid>
+                   Margin="0,10,0,0"
+                   HorizontalAlignment="Center"></TextBlock>
+    </StackPanel>
 </Window>

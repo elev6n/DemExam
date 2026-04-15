@@ -2,128 +2,74 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using System.Windows.Threading;
 
 namespace DemExam.Desktop.Views;
 
 public partial class CaptchaWindow : Window
 {
-    private readonly List<Image> _pieces = [];
+    private static readonly string Folder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Captcha");
+    
+    private readonly Image[] _images;
+    private readonly int[] _angles = new int[4];
     private readonly Random _random = new();
-    private Image? _dragged;
-
-    private bool _isDragging;
-    private Point _offset;
 
     public CaptchaWindow()
     {
         InitializeComponent();
 
-        Loaded += (s, e) => InitializePuzzle();
+        _images = [Img0, Img1, Img2, Img3];
+
+        Init();
     }
 
     public bool IsCaptchaPassed { get; private set; }
 
-    private void InitializePuzzle()
+    private void Init()
     {
-        PuzzleCanvas.Children.Clear();
-        _pieces.Clear();
-
-        var folder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Captcha");
-
-        for (var i = 1; i <= 4; i++)
+        for (var i = 0; i < 4; i++)
         {
-            var img = new Image
-            {
-                Width = 80,
-                Height = 80,
-                Tag = i,
-                Source = new BitmapImage(new Uri(Path.Combine(folder, $"{i}.png")))
-            };
+            _images[i].Source = new BitmapImage(new Uri(Path.Combine(Folder, $"{i + 1}.png")));
+            _images[i].Tag = i;
 
-            Canvas.SetLeft(img, _random.Next(0, 120));
-            Canvas.SetTop(img, _random.Next(0, 120));
-
-            img.MouseDown += Image_MouseDown;
-            img.MouseMove += Image_MouseMove;
-            img.MouseUp += Image_MouseUp;
-
-            PuzzleCanvas.Children.Add(img);
-            _pieces.Add(img);
+            _angles[i] = _random.Next(0, 4) * 90;
+            ApplyRotation(i);
         }
+
+        ResultText.Text = "";
     }
 
-    private void Image_MouseDown(object sender, MouseButtonEventArgs e)
+    private void OnClick(object sender, MouseButtonEventArgs e)
     {
-        _dragged = sender as Image;
+        if (sender is not Image img) return;
 
-        if (_dragged != null)
-        {
-            _isDragging = true;
-            _offset = e.GetPosition(_dragged);
-            _dragged.CaptureMouse();
-        }
+        var index = int.Parse(img.Tag.ToString()!);
+
+        _angles[index] = (_angles[index] + 90) % 360;
+        ApplyRotation(index);
     }
 
-    private void Image_MouseMove(object sender, MouseEventArgs e)
+    private void ApplyRotation(int index)
     {
-        if (_isDragging && _dragged != null && e.LeftButton == MouseButtonState.Pressed)
-        {
-            var pos = e.GetPosition(PuzzleCanvas);
-            Canvas.SetLeft(_dragged, pos.X - _offset.X);
-            Canvas.SetTop(_dragged, pos.Y - _offset.Y);
-        }
+        _images[index].RenderTransformOrigin = new Point(0.5, 0.5);
+        _images[index].RenderTransform = new RotateTransform(_angles[index]);
     }
 
-    private void Image_MouseUp(object sender, MouseButtonEventArgs e)
+    private void OnCheck(object sender, RoutedEventArgs e)
     {
-        if (_isDragging)
-        {
-            _isDragging = false;
-            _dragged?.ReleaseMouseCapture();
-            _dragged = null;
-        }
-    }
-
-    private void ButtonCheck_OnClick(object sender, RoutedEventArgs e)
-    {
-        Point[] targets = [new(0, 0), new(80, 0), new(0, 80), new(80, 80)];
-        var ok = true;
-
-        for (var i = 0; i < _pieces.Count; i++)
-        {
-            var left = Canvas.GetLeft(_pieces[i]);
-            var top = Canvas.GetTop(_pieces[i]);
-
-            if (Math.Abs(left - targets[i].X) > 7 || Math.Abs(top - targets[i].Y) > 7)
-            {
-                ok = false;
-                break;
-            }
-        }
-
-        if (ok)
+        if (_angles.All(a => a == 0))
         {
             IsCaptchaPassed = true;
             ResultText.Text = "Успешно!";
-
-            var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-            timer.Tick += (s, args) =>
-            {
-                timer.Stop();
-                DialogResult = true;
-            };
-            timer.Start();
+            DialogResult = true;
         }
         else
-        {
             ResultText.Text = "Неверно!";
-        }
     }
 
-    private void ButtonRefresh_OnClick(object sender, RoutedEventArgs e)
+    private void OnRefresh(object sender, RoutedEventArgs e)
     {
-        InitializePuzzle();
+        Init();
     }
 }
