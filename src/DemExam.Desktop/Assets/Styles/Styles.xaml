@@ -45,10 +45,4 @@
         <Setter Property="CanUserResizeRows" Value="False" />
     </Style>
 
-    <!-- Border  -->
-    <Style TargetType="Border">
-        <Setter Property="BorderBrush" Value="Gray" />
-        <Setter Property="BorderThickness" Value="1" />
-    </Style>
-
 </ResourceDictionary>
